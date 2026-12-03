@@ -16,11 +16,13 @@ This application provides automation to simplify the workload of running a lives
 
 ## Install
 
-Download the most recent build for your OS from [releases](https://github.com/brenapp/tm-switcher/releases/), and run!
+Download the most recent build for your OS from [releases](https://github.com/willstonge/tm-switcher/releases/), and run!
 
 ## Running at Events
 
 Some key implementation details to be aware of when deploying this at your event.
+
+- I highly recommend using wired networking over WiFi, when possible.
 
 - Make sure your LAN allows connections between devices! Typically, as an Event Partner, I will deploy our own router attached to the upstream network for our events. This is strongly recommended if you use tablet scoring or multiple computers in your tournament. Additionally, make sure that connections at the following ports are allowed between devices on your network: `80`, `4455`
 
