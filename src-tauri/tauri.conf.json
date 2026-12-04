@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "tm-switcher-gui",
+        "title": "TM Switcher",
         "width": 800,
         "height": 600
       }
