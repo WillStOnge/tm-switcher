@@ -1,0 +1,114 @@
+<script lang="ts">
+    import { Client, type ConnectionResult } from '@jerrylum/vex-tm-client';
+    import { message } from '@tauri-apps/plugin-dialog';
+    import { Button, Input, Label } from 'flowbite-svelte';
+    import { invoke } from '@tauri-apps/api/core';
+    import ConnectionStatus from '$lib/status';
+
+    let address = $state('127.0.0.1:80');
+    let apiKey = $state('testtesttest');
+    let connectionStatus = $state(ConnectionStatus.None);
+
+    interface TmAuthOptions {
+        clientId: string;
+        clientSecret: string;
+        expirationDate: string;
+    }
+
+    const connect = async (event: Event) => {
+        event.preventDefault();
+
+        connectionStatus = ConnectionStatus.Connecting;
+
+        let tmAuthOptions: TmAuthOptions;
+
+        try {
+            tmAuthOptions = await invoke<TmAuthOptions>(
+                'fetch_tm_auth_options'
+            );
+        } catch (e) {
+            await message('Failed to call Tauri runtime', {
+                title: 'TM Switcher',
+                kind: 'error',
+            });
+            console.error('Failed to call Tauri runtime\n\n', e);
+            connectionStatus = ConnectionStatus.Failed;
+            return;
+        }
+
+        const client = new Client({
+            address,
+            clientAPIKey: apiKey,
+            authorization: {
+                client_id: tmAuthOptions.clientId,
+                client_secret: tmAuthOptions.clientSecret,
+                grant_type: 'client_credentials',
+                expiration_date: Number.parseInt(tmAuthOptions.expirationDate),
+            },
+        });
+
+        let result: ConnectionResult;
+
+        try {
+            result = await client.connect();
+        } catch (e) {
+            await message('Failed to connect to VEX TM!', {
+                title: 'TM Switcher',
+                kind: 'error',
+            });
+            console.error('Failed to connect to VEX TM\n\n', e);
+            connectionStatus = ConnectionStatus.Failed;
+            return;
+        }
+
+        if (!result.success) {
+            console.error(
+                'Failed to connect to VEX TM\n\n',
+                result.error,
+                JSON.stringify(result.error_details)
+            );
+            return;
+        }
+
+        await message('Connected to TM', {
+            title: 'TM Switcher',
+            kind: 'info',
+        });
+
+        connectionStatus = ConnectionStatus.Connected;
+    };
+</script>
+
+<h3 class="font-bold">VEX TM Connection</h3>
+<hr />
+<form onsubmit={connect} class="grid grid-cols-2 gap-4 pt-2">
+    <div>
+        <Label for="vexTmAddress" class="mb-2 block">Address</Label>
+        <Input
+            id="vexTmAddress"
+            name="vexTmAddress"
+            required
+            placeholder="127.0.0.1:80"
+            bind:value={address}
+        />
+    </div>
+
+    <div>
+        <Label for="vexTmApiKey" class="mb-2 block">API Key</Label>
+        <Input
+            id="vexTmApiKey"
+            name="vexTmApiKey"
+            required
+            bind:value={apiKey}
+        />
+    </div>
+
+    <Button
+        class="col-span-2"
+        color="blue"
+        type="submit"
+        disabled={connectionStatus == ConnectionStatus.Connecting}
+    >
+        Connect
+    </Button>
+</form>
