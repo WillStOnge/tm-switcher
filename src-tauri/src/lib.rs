@@ -1,14 +1,14 @@
-mod util;
 mod config;
 mod match_times;
 mod tm;
+mod util;
 
-use std::env;
-use std::fs::{self, OpenOptions};
-use util::*;
 use config::*;
 use match_times::*;
+use std::env;
+use std::fs::{self, OpenOptions};
 use tm::*;
+use util::*;
 
 #[tauri::command]
 fn get_log_file() -> String {
@@ -83,6 +83,7 @@ pub fn run() {
         .expect("error while trying to create match times file");
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_websocket::init())
         .plugin(
             tauri_plugin_log::Builder::new()

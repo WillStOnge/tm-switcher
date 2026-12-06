@@ -6,7 +6,7 @@
     import ConnectionStatus from '$lib/status';
     import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
 
-    let address = $state('127.0.0.1:80');
+    let address = $state('127.0.0.1:8080');
     let apiKey = $state('testtesttest');
     let connectionStatus = $state(ConnectionStatus.None);
 
@@ -50,8 +50,14 @@ const tauriSocketFactory: SocketFactory = async (url, headers) => {
             return;
         }
 
+	const url =
+            address.startsWith('http://') || address.startsWith('https://')
+                ? address
+                : `http://${address}`;
+
+
         const client = new Client({
-            address,
+	    address: url,
             clientAPIKey: apiKey,
             authorization: {
                 client_id: tmAuthOptions.clientId,
@@ -68,20 +74,18 @@ const tauriSocketFactory: SocketFactory = async (url, headers) => {
         try {
             result = await client.connect();
         } catch (e) {
-            await message('Failed to connect to VEX TM!', {
+            await message('Error connecting to VEX TM!', {
                 title: 'TM Switcher',
                 kind: 'error',
             });
-            console.error('Failed to connect to VEX TM\n\n', e);
+            console.error(`Error connecting to VEX TM\n\n${e}`);
             connectionStatus = ConnectionStatus.Failed;
             return;
         }
 
         if (!result.success) {
             console.error(
-                'Failed to connect to VEX TM\n\n',
-                result.error,
-                JSON.stringify(result.error_details)
+                `Failed to connect to VEX TM (${result.error})\n\n${JSON.stringify(result.error_details)}`
             );
             return;
         }
@@ -123,7 +127,6 @@ const tauriSocketFactory: SocketFactory = async (url, headers) => {
         class="col-span-2"
         color="blue"
         type="submit"
-        disabled={connectionStatus == ConnectionStatus.Connecting}
     >
         Connect
     </Button>

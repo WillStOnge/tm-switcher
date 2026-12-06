@@ -18,6 +18,14 @@
         }
       ]
     },
-    "websocket:default"
+    "websocket:default",
+    {
+      "identifier": "http:default",
+      "allow": [
+        { "url": "https://auth.vextm.dwabtech.com/*" },
+        { "url": "http://*" },
+        { "url": "http://*:*" }
+      ]
+    }
   ]
 }
