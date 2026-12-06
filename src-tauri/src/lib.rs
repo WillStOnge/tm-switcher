@@ -83,6 +83,7 @@ pub fn run() {
         .expect("error while trying to create match times file");
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_websocket::init())
         .plugin(
             tauri_plugin_log::Builder::new()
                 .clear_targets()

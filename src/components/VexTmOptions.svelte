@@ -1,9 +1,10 @@
 <script lang="ts">
-    import { Client, type ConnectionResult } from '@jerrylum/vex-tm-client';
+    import { Client, type ConnectionResult } from '@willstonge/vex-tm-client';
     import { message } from '@tauri-apps/plugin-dialog';
     import { Button, Input, Label } from 'flowbite-svelte';
     import { invoke } from '@tauri-apps/api/core';
     import ConnectionStatus from '$lib/status';
+    import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
 
     let address = $state('127.0.0.1:80');
     let apiKey = $state('testtesttest');
@@ -14,6 +15,19 @@
         clientSecret: string;
         expirationDate: string;
     }
+	
+
+const tauriSocketFactory: SocketFactory = async (url, headers) => {
+  const ws = await TauriWebSocket.connect(url, { headers });
+  return {
+    send: (d) => ws.send(d),
+    close: () => void ws.disconnect(),
+    onMessage: (cb) => void ws.addListener((m) => {
+      if (m.type === "Text" && typeof m.data === "string") cb(m.data);
+    }),
+    onClose: (cb) => void ws.addListener((m) => { if (m.type === "Close") cb(); }),
+  };
+};
 
     const connect = async (event: Event) => {
         event.preventDefault();
@@ -45,6 +59,8 @@
                 grant_type: 'client_credentials',
                 expiration_date: Number.parseInt(tmAuthOptions.expirationDate),
             },
+	    fetch: tauriFetch,
+	    socketFactory: tauriSocketFactory,
         });
 
         let result: ConnectionResult;
