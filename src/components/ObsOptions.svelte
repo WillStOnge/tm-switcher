@@ -1,20 +1,24 @@
 <script lang="ts">
-    import { Button, Checkbox, Input, Label } from 'flowbite-svelte';
+    import { Button, Checkbox, Input, Label, P } from 'flowbite-svelte';
     import { message } from '@tauri-apps/plugin-dialog';
     import OBSWebSocket from 'obs-websocket-js';
     import ConnectionStatus from '$lib/status';
+    import PasswordInput from './PasswordInput.svelte';
+
+    let {
+        connectionStatus = $bindable(ConnectionStatus.Disconnected),
+    }: { connectionStatus?: ConnectionStatus } = $props();
 
     let enabled = $state(false);
     let address = $state('127.0.0.1:4455');
     let password = $state('');
-    let connectionStatus = $state(ConnectionStatus.None);
 
-    const connectToObs = async (event: Event) => {
+    let client = $state(new OBSWebSocket());
+
+    const connect = async (event: Event) => {
         event.preventDefault();
 
         connectionStatus = ConnectionStatus.Connecting;
-
-        const client = new OBSWebSocket();
 
         const url =
             address.startsWith('ws://') || address.startsWith('wss://')
@@ -42,11 +46,14 @@
 
         connectionStatus = ConnectionStatus.Connected;
     };
+
+    const disconnect = async () => {
+        await client.disconnect();
+        connectionStatus = ConnectionStatus.Disconnected;
+    };
 </script>
 
-<h3 class="font-bold pt-4">OBS Connection</h3>
-<hr />
-<form onsubmit={connectToObs} class="grid grid-cols-2 gap-4 pt-2">
+<form onsubmit={connect} class="grid grid-cols-2 gap-4 pt-2">
     <div class="col-span-2">
         <Checkbox bind:checked={enabled}>Enable?</Checkbox>
     </div>
@@ -56,7 +63,6 @@
             <Label for="obsAddress" class="mb-2 block">Address</Label>
             <Input
                 id="obsAddress"
-                name="vexTmAddress"
                 required
                 placeholder="127.0.0.1:4455"
                 bind:value={address}
@@ -65,9 +71,22 @@
 
         <div>
             <Label for="obsPassword" class="mb-2 block">Password</Label>
-            <Input id="obsPassword" name="obsPassword" bind:value={password} />
+            <PasswordInput id="obsPassword" bind:value={password} />
         </div>
 
-        <Button class="col-span-2" color="blue" type="submit">Connect</Button>
+        {#if connectionStatus == ConnectionStatus.Connected}
+            <Button class="col-span-2" color="blue" onclick={disconnect}>
+                Disconnect
+            </Button>
+        {:else}
+            <Button
+                class="col-span-2"
+                color="blue"
+                type="submit"
+                loading={connectionStatus == ConnectionStatus.Connecting}
+            >
+                Connect
+            </Button>
+        {/if}
     {/if}
 </form>

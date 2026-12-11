@@ -1,33 +1,59 @@
 <script lang="ts">
-    import { Client, type ConnectionResult } from '@willstonge/vex-tm-client';
+    import {
+        Client,
+        Division,
+        Fieldset,
+        type ConnectionResult,
+        type SocketFactory,
+    } from '@willstonge/vex-tm-client';
     import { message } from '@tauri-apps/plugin-dialog';
-    import { Button, Input, Label } from 'flowbite-svelte';
+    import { Button, Input, Label, Select } from 'flowbite-svelte';
     import { invoke } from '@tauri-apps/api/core';
     import ConnectionStatus from '$lib/status';
-    import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
+    import { fetch as tauriFetch } from '@tauri-apps/plugin-http';
+    import WebSocket from '@tauri-apps/plugin-websocket';
+    import PasswordInput from './PasswordInput.svelte';
+
+    let {
+        connectionStatus = $bindable(ConnectionStatus.Disconnected),
+    }: { connectionStatus?: ConnectionStatus } = $props();
 
     let address = $state('127.0.0.1:8080');
     let apiKey = $state('testtesttest');
-    let connectionStatus = $state(ConnectionStatus.None);
+
+    let fieldsets = $state<Fieldset[]>([]);
+    let divisions = $state<Division[]>([]);
+
+    let fieldsetId = $state(-1);
+    let divisionId = $state(-1);
+
+    let client = $state<Client>();
 
     interface TmAuthOptions {
         clientId: string;
         clientSecret: string;
         expirationDate: string;
     }
-	
 
-const tauriSocketFactory: SocketFactory = async (url, headers) => {
-  const ws = await TauriWebSocket.connect(url, { headers });
-  return {
-    send: (d) => ws.send(d),
-    close: () => void ws.disconnect(),
-    onMessage: (cb) => void ws.addListener((m) => {
-      if (m.type === "Text" && typeof m.data === "string") cb(m.data);
-    }),
-    onClose: (cb) => void ws.addListener((m) => { if (m.type === "Close") cb(); }),
-  };
-};
+    const tauriSocketFactory: SocketFactory = async (
+        url: string,
+        headers: Record<string, string>
+    ) => {
+        const ws = await WebSocket.connect(url, { headers });
+        return {
+            send: (data: string) => ws.send(data),
+            close: () => void ws.disconnect(),
+            onMessage: (cb: (text: string) => void) =>
+                void ws.addListener((m) => {
+                    if (m.type === 'Text' && typeof m.data === 'string')
+                        cb(m.data);
+                }),
+            onClose: (cb: () => void) =>
+                void ws.addListener((m) => {
+                    if (m.type === 'Close') cb();
+                }),
+        };
+    };
 
     const connect = async (event: Event) => {
         event.preventDefault();
@@ -50,14 +76,13 @@ const tauriSocketFactory: SocketFactory = async (url, headers) => {
             return;
         }
 
-	const url =
+        const url =
             address.startsWith('http://') || address.startsWith('https://')
                 ? address
                 : `http://${address}`;
 
-
-        const client = new Client({
-	    address: url,
+        client = new Client({
+            address: url,
             clientAPIKey: apiKey,
             authorization: {
                 client_id: tmAuthOptions.clientId,
@@ -65,8 +90,8 @@ const tauriSocketFactory: SocketFactory = async (url, headers) => {
                 grant_type: 'client_credentials',
                 expiration_date: Number.parseInt(tmAuthOptions.expirationDate),
             },
-	    fetch: tauriFetch,
-	    socketFactory: tauriSocketFactory,
+            fetch: tauriFetch,
+            socketFactory: tauriSocketFactory,
         });
 
         let result: ConnectionResult;
@@ -74,10 +99,6 @@ const tauriSocketFactory: SocketFactory = async (url, headers) => {
         try {
             result = await client.connect();
         } catch (e) {
-            await message('Error connecting to VEX TM!', {
-                title: 'TM Switcher',
-                kind: 'error',
-            });
             console.error(`Error connecting to VEX TM\n\n${e}`);
             connectionStatus = ConnectionStatus.Failed;
             return;
@@ -87,26 +108,56 @@ const tauriSocketFactory: SocketFactory = async (url, headers) => {
             console.error(
                 `Failed to connect to VEX TM (${result.error})\n\n${JSON.stringify(result.error_details)}`
             );
+            connectionStatus = ConnectionStatus.Failed;
             return;
         }
 
-        await message('Connected to TM', {
-            title: 'TM Switcher',
-            kind: 'info',
-        });
+        const eventInfo = await client.getEventInfo();
+
+        if (!eventInfo.success) {
+            console.error(
+                `Failed to read event info (${eventInfo.error})\n\n${JSON.stringify(eventInfo.error_details)}`
+            );
+            connectionStatus = ConnectionStatus.Failed;
+            return;
+        }
+
+        console.info(`Event Code: ${eventInfo.data.code}`);
+        console.info(`Event Name: ${eventInfo.data.name}`);
+
+        const fieldsetsResult = await client.getFieldsets();
+
+        if (!fieldsetsResult.success) {
+            console.error(
+                `Failed to read fieldsets (${fieldsetsResult.error})\n\n${JSON.stringify(fieldsetsResult.error_details)}`
+            );
+            connectionStatus = ConnectionStatus.Failed;
+            return;
+        }
+
+        fieldsets = fieldsetsResult.data;
+
+        const divisionsResult = await client.getDivisions();
+
+        if (!divisionsResult.success) {
+            console.error(
+                `Failed to read divisions (${divisionsResult.error})\n\n${JSON.stringify(divisionsResult.error_details)}`
+            );
+            connectionStatus = ConnectionStatus.Failed;
+            return;
+        }
+
+        divisions = divisionsResult.data;
 
         connectionStatus = ConnectionStatus.Connected;
     };
 </script>
 
-<h3 class="font-bold">VEX TM Connection</h3>
-<hr />
 <form onsubmit={connect} class="grid grid-cols-2 gap-4 pt-2">
     <div>
         <Label for="vexTmAddress" class="mb-2 block">Address</Label>
         <Input
             id="vexTmAddress"
-            name="vexTmAddress"
             required
             placeholder="127.0.0.1:80"
             bind:value={address}
@@ -115,19 +166,39 @@ const tauriSocketFactory: SocketFactory = async (url, headers) => {
 
     <div>
         <Label for="vexTmApiKey" class="mb-2 block">API Key</Label>
-        <Input
-            id="vexTmApiKey"
-            name="vexTmApiKey"
-            required
-            bind:value={apiKey}
-        />
+        <PasswordInput id="vexTmApiKey" bind:value={apiKey} />
     </div>
 
     <Button
         class="col-span-2"
         color="blue"
         type="submit"
+        loading={connectionStatus == ConnectionStatus.Connecting}
     >
         Connect
     </Button>
+
+    {#if connectionStatus == ConnectionStatus.Connected}
+        <div>
+            <Label for="fieldsetId" class="mb-2 block">Fieldset</Label>
+            <Select
+                id="fieldsetId"
+                items={fieldsets.map((fs) => {
+                    return { value: fs.id, name: fs.name };
+                })}
+                bind:value={fieldsetId}
+            />
+        </div>
+
+        <div>
+            <Label for="divisionId" class="mb-2 block">Division</Label>
+            <Select
+                id="divisionId"
+                items={divisions.map((d) => {
+                    return { value: d.id, name: d.name };
+                })}
+                bind:value={divisionId}
+            />
+        </div>
+    {/if}
 </form>

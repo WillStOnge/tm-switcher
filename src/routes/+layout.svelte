@@ -90,23 +90,30 @@
 </script>
 
 <header
-    class="sticky start-0 top-0 z-20 p-4 border-b border-solid bg-gray-100 dark:bg-gray-900"
+    class="sticky start-0 top-0 z-20 p-4 border-b border-gray-200 bg-white dark:border-gray-600 dark:bg-gray-800"
 >
     <Navbar>
         <NavBrand>
-            <RefreshOutline class="shrink-0 h-6 w-6 me-2" />
-            <span class="self-center text-2xl font-semibold whitespace-nowrap">
+            <span
+                class="self-center text-2xl font-semibold whitespace-nowrap dark:text-white"
+            >
                 TM Switcher v{version}
             </span>
         </NavBrand>
         <div class="flex md:order-2">
-            <DarkMode />
+            <DarkMode class="dark:text-white!" />
             <NavHamburger />
         </div>
         <NavUl class="order-1">
-            <NavLi onclick={openLogFile}>Log File</NavLi>
-            <NavLi onclick={openMatchTimes}>Match Times</NavLi>
-            <NavLi onclick={openConfigFile}>Config File</NavLi>
+            <NavLi onclick={openLogFile} class="dark:text-white!">
+                Log File
+            </NavLi>
+            <NavLi onclick={openMatchTimes} class="dark:text-white!">
+                Match Times
+            </NavLi>
+            <NavLi onclick={openConfigFile} class="dark:text-white!">
+                Config File
+            </NavLi>
         </NavUl>
     </Navbar>
 </header>

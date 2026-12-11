@@ -1,5 +1,4 @@
 enum ConnectionStatus {
-    None,
     Connecting,
     Connected,
     Disconnected,
