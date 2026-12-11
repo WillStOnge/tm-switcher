@@ -13,19 +13,19 @@
     import { fetch as tauriFetch } from '@tauri-apps/plugin-http';
     import WebSocket from '@tauri-apps/plugin-websocket';
     import PasswordInput from './PasswordInput.svelte';
+    import { getConfig } from '$lib/config.svelte';
 
     let {
         connectionStatus = $bindable(ConnectionStatus.Disconnected),
     }: { connectionStatus?: ConnectionStatus } = $props();
+
+    const config = getConfig();
 
     let address = $state('127.0.0.1:8080');
     let apiKey = $state('testtesttest');
 
     let fieldsets = $state<Fieldset[]>([]);
     let divisions = $state<Division[]>([]);
-
-    let fieldsetId = $state(-1);
-    let divisionId = $state(-1);
 
     let client = $state<Client>();
 
@@ -186,7 +186,7 @@
                 items={fieldsets.map((fs) => {
                     return { value: fs.id, name: fs.name };
                 })}
-                bind:value={fieldsetId}
+                bind:value={config.attachments.fieldset}
             />
         </div>
 
@@ -197,7 +197,7 @@
                 items={divisions.map((d) => {
                     return { value: d.id, name: d.name };
                 })}
-                bind:value={divisionId}
+                bind:value={config.attachments.division}
             />
         </div>
     {/if}

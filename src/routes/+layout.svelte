@@ -9,11 +9,14 @@
         NavUl,
         NavHamburger,
     } from 'flowbite-svelte';
-    import RefreshOutline from 'flowbite-svelte-icons/RefreshOutline.svelte';
     import { version } from '../../package.json';
     import { warn, debug, trace, info, error } from '@tauri-apps/plugin-log';
     import '../app.css';
     import { message } from '@tauri-apps/plugin-dialog';
+    import { Config, setConfig } from '$lib/config.svelte';
+
+    const config = new Config();
+    setConfig(config);
 
     let { children } = $props();
 
